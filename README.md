@@ -33,6 +33,13 @@ All content lives in files — no code changes needed to edit it:
   Frontmatter fields: `title`, `image`, `year`, `medium`, `dimensions`,
   `series`, `featured`, `sortOrder`, `available`; the body is an optional
   longer description. The filename is the URL slug (`/work/<filename>/`).
+- **Sketchbooks**: one markdown file per book in `src/content/sketchbooks/`.
+  Frontmatter fields: `title`, `dates`, `cover`, `coverColor`,
+  `showCoverLabel`, `sortOrder`, and `pages` (an ordered list of `image`,
+  `layout`, `caption`); the body is an optional note shown inside the front
+  cover. `layout: auto` shows clearly landscape images across both pages;
+  `single` / `spread` override that. The Sketchbook nav link and home page
+  teaser appear once a book has at least one page.
 - **Site settings**: `src/content/site/index.md` — site title, artist name,
   tagline, portrait, contact email, social links; the body is the bio /
   artist statement shown on the About page.

@@ -98,6 +98,77 @@ content:
         description: 'Optional: a short note shown under the video.'
         type: rich-text
 
+  - name: sketchbooks
+    label: Sketchbooks
+    description: Flip-through sketchbooks. A book stays hidden until it has at least one page.
+    type: collection
+    path: src/content/sketchbooks
+    filename: '{fields.title}.md'
+    view:
+      fields: [title, dates, sortOrder]
+      primary: title
+      sort: [sortOrder, title]
+      default:
+        sort: sortOrder
+        order: asc
+    fields:
+      - name: title
+        label: Title
+        description: Shown on the cover.
+        type: string
+        required: true
+      - name: dates
+        label: Dates (e.g. 2025 or spring 2026)
+        type: string
+      - name: cover
+        label: Cover art
+        description: Optional. Without it the book gets a plain colored cover.
+        type: image
+      - name: coverColor
+        label: Cover color
+        description: Optional. Used for the back cover too. Leave empty and one is picked for you.
+        type: select
+        options:
+          values: [pink, yellow, green, blue, orange]
+      - name: showCoverLabel
+        label: Show the title sticker on the cover
+        description: Turn off if your cover art already has a title.
+        type: boolean
+        default: true
+      - name: sortOrder
+        label: Sort order
+        description: Lower numbers appear first. The first book is the one shown on the home page.
+        type: number
+        default: 0
+      - name: pages
+        label: Pages
+        type: object
+        list: true
+        fields:
+          - name: image
+            label: Photo or scan
+            type: image
+            required: true
+          - name: layout
+            label: What does the photo show?
+            type: select
+            default: auto
+            options:
+              values:
+                - value: auto
+                  label: Figure it out (wide photos fill both pages)
+                - value: single
+                  label: One page
+                - value: spread
+                  label: Two pages (open book)
+          - name: caption
+            label: Caption or date
+            type: string
+      - name: body
+        label: Note
+        description: Optional short note shown inside the front cover.
+        type: rich-text
+
   - name: site
     label: Site settings
     description: Site title, artist bio, portrait, and contact details.

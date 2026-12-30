@@ -1,0 +1,309 @@
+---
+import { render } from 'astro:content';
+import { Picture, getImage } from 'astro:assets';
+import SketchbookCover from './SketchbookCover.astro';
+import { buildLeaves, type Face, type Sketchbook } from '../lib/sketchbooks';
+
+interface Props {
+  book: Sketchbook;
+}
+
+const { book } = Astro.props;
+const { title, dates, pages } = book.entry.data;
+const { Content } = await render(book.entry);
+
+// Larger versions for the zoom dialog, fetched only when a sketch is opened.
+const zoomed = await Promise.all(
+  pages.map(({ image }) =>
+    getImage({ src: image, width: Math.min(image.width, 2400), format: 'webp' }),
+  ),
+);
+
+const leaves = buildLeaves(pages);
+const altFor = (face: Extract<Face, { kind: 'sketch' }>) =>
+  face.page.caption ?? `Sketch ${face.number} from ${title}`;
+---
+
+<section
+  class="sketchbook"
+  aria-label={`${title} (flip-through sketchbook)`}
+  style={`--page-ratio: ${book.ratio}`}
+  data-total={pages.length}
+>
+  <div class="book-stage">
+    <div class="book">
+      <div class="book-shadow book-shadow--left"></div>
+      <div class="book-shadow book-shadow--right"></div>
+      {
+        leaves.map((leaf, i) => (
+          <div class="book-leaf" style={`--depth: ${i}`} hidden={i > 1}>
+            {leaf.map((face, side) => (
+              <div
+                class:list={['book-face', side ? 'book-face--back' : 'book-face--front']}
+                data-kind={face.kind}
+                data-number={face.kind === 'sketch' ? face.number : undefined}
+                data-caption={face.kind === 'sketch' ? face.page.caption : undefined}
+                inert={i + side > 0}
+              >
+                {face.kind === 'cover' && (
+                  <button type="button" class="book-open" aria-label={`Open ${title}`}>
+                    <SketchbookCover book={book} eager />
+                  </button>
+                )}
+                {face.kind === 'inside-front' && (
+                  <div class="book-note">
+                    <p class="book-note-title">{title}</p>
+                    {dates && <p>{dates}</p>}
+                    <Content />
+                  </div>
+                )}
+                {face.kind === 'back' && <div class={`book-cover book-cover--${book.color}`} />}
+                {face.kind === 'sketch' && (
+                  <button
+                    type="button"
+                    class={`book-sketch book-sketch--${face.part}`}
+                    aria-label={`Zoom in: ${altFor(face)}`}
+                    data-zoom={zoomed[face.number - 1]!.src}
+                    data-alt={altFor(face)}
+                  >
+                    <Picture
+                      src={face.page.image}
+                      formats={['avif', 'webp']}
+                      widths={[480, 800, 1200, 1600]}
+                      sizes={
+                        face.part === 'whole'
+                          ? '(max-width: 40rem) 90vw, 33rem'
+                          : '(max-width: 40rem) 180vw, 66rem'
+                      }
+                      alt=""
+                      loading="lazy"
+                      draggable="false"
+                    />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        ))
+      }
+    </div>
+  </div>
+
+  <div class="book-captions"></div>
+  <div class="book-controls">
+    <button type="button" class="book-button" data-turn="-1" aria-label="Previous page" disabled>
+      &larr;
+    </button>
+    <p class="book-status" role="status">tap to open</p>
+    <button type="button" class="book-button" data-turn="1" aria-label="Next page">&rarr;</button>
+  </div>
+
+  <dialog class="book-zoom" aria-label="Sketch, enlarged">
+    <button type="button" class="book-button book-zoom-close" aria-label="Close">&times;</button>
+    <div class="book-zoom-scroll">
+      <img alt="" />
+    </div>
+    <p class="book-zoom-caption"></p>
+  </dialog>
+
+  {/* Without JavaScript the book is laid out flat, spread by spread. */}
+  <noscript>
+    <style is:inline>
+      .book-stage { overflow: visible; perspective: none; }
+      .book { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem 0; height: auto; transform: none; }
+      .book-leaf { display: contents !important; }
+      .book-face { position: relative; inset: auto; transform: none; aspect-ratio: var(--page-ratio); }
+      .book-face:first-child[data-kind='cover'] { grid-column: 1 / -1; width: 50%; justify-self: center; }
+      .book-shadow, .book-controls { display: none; }
+    </style>
+  </noscript>
+</section>
+
+<script>
+  /** How many leaves to keep rendered either side of the open page. */
+  const NEARBY = 3;
+  /** Outer fraction of a page that turns it; the rest zooms in. */
+  const EDGE = 0.2;
+
+  function initSketchbook(root: HTMLElement) {
+    const get = <T extends Element>(selector: string) => root.querySelector<T>(selector)!;
+    const stage = get<HTMLElement>('.book-stage');
+    const book = get<HTMLElement>('.book');
+    const captions = get<HTMLElement>('.book-captions');
+    const status = get<HTMLElement>('.book-status');
+    const prev = get<HTMLButtonElement>('[data-turn="-1"]');
+    const next = get<HTMLButtonElement>('[data-turn="1"]');
+    const dialog = get<HTMLDialogElement>('.book-zoom');
+    const zoomScroll = get<HTMLElement>('.book-zoom-scroll');
+    const zoomImage = get<HTMLImageElement>('.book-zoom img');
+    const zoomCaption = get<HTMLElement>('.book-zoom-caption');
+    const leaves = [...root.querySelectorAll<HTMLElement>('.book-leaf')];
+    const faces = [...root.querySelectorAll<HTMLElement>('.book-face')];
+    const onePage = window.matchMedia('(max-width: 40rem)');
+    const last = faces.length - 1;
+
+    // `current` is the face being looked at. Even faces are leaf fronts (right
+    // page), odd faces are leaf backs (left page).
+    let current = 0;
+    const turnedAt = (face: number) => Math.ceil(face / 2);
+    const isEmpty = (face: number) => /^(blank|inside-back)$/.test(faces[face]!.dataset.kind!);
+
+    function target(step: 1 | -1): number {
+      if (onePage.matches) {
+        let face = current + step;
+        while (face > 0 && face < last && isEmpty(face)) face += step;
+        return Math.min(last, Math.max(0, face));
+      }
+      const turned = Math.min(leaves.length, Math.max(0, turnedAt(current) + step));
+      return Math.max(0, turned * 2 - 1);
+    }
+
+    function show(face: number) {
+      const before = turnedAt(current);
+      const turned = turnedAt(face);
+      current = face;
+      delete stage.dataset.edge; // until the pointer next moves
+
+      // Reveal leaves near both ends of the move, then commit that layout so
+      // a newly revealed leaf animates from where it was.
+      const near = (i: number, at: number) => i >= at - NEARBY && i < at + NEARBY;
+      leaves.forEach((leaf, i) => (leaf.hidden = !near(i, turned) && !near(i, before)));
+      void book.offsetWidth;
+
+      leaves.forEach((leaf, i) => {
+        leaf.classList.toggle('is-turned', i < turned);
+        leaf.style.setProperty('--depth', String(i < turned ? turned - 1 - i : i - turned));
+      });
+      const closed = turned === 0 || turned === leaves.length;
+      book.dataset.view = onePage.matches || closed ? (face % 2 ? 'left' : 'right') : 'both';
+      book.classList.toggle('is-closed-front', turned === 0);
+      book.classList.toggle('is-closed-back', turned === leaves.length);
+
+      const visible = onePage.matches ? [face] : [turned * 2 - 1, turned * 2];
+      faces.forEach((el, i) => (el.inert = !visible.includes(i)));
+
+      // A spread covers two faces but is a single sketch.
+      const sketches = [
+        ...new Map(
+          visible
+            .map((i) => faces[i])
+            .filter((el) => el?.dataset.number)
+            .map((el) => [el!.dataset.number!, el!.dataset.caption ?? '']),
+        ),
+      ];
+      captions.replaceChildren(
+        ...(sketches.some(([, caption]) => caption) ? sketches : []).map(([, caption]) => {
+          const p = document.createElement('p');
+          p.textContent = caption;
+          return p;
+        }),
+      );
+      const numbers = sketches.map(([number]) => number).join(' & ');
+      status.textContent = numbers
+        ? `${numbers} of ${root.dataset.total}`
+        : face === 0
+          ? 'tap to open'
+          : face === last
+            ? 'the end ☆'
+            : '';
+      prev.disabled = face === 0;
+      next.textContent = face === last ? '↺' : '→';
+      next.setAttribute('aria-label', face === last ? 'Start over' : 'Next page');
+    }
+
+    const turn = (step: 1 | -1) => show(step === 1 && current === last ? 0 : target(step));
+
+    prev.addEventListener('click', () => turn(-1));
+    next.addEventListener('click', () => turn(1));
+    onePage.addEventListener('change', () => show(current));
+
+    window.addEventListener('keydown', (event) => {
+      if (dialog.open || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key === 'ArrowRight' && current !== last) turn(1);
+      else if (event.key === 'ArrowLeft') turn(-1);
+      else return;
+      event.preventDefault();
+    });
+
+    /** Which way a pointer over the outer edge of a page would turn it. */
+    function edgeAt(event: MouseEvent): 1 | -1 | 0 {
+      const { left, width } = stage.getBoundingClientRect();
+      const page = (faces[0] as HTMLElement).offsetWidth;
+      const half = book.dataset.view === 'both' ? page : page / 2;
+      const x = event.clientX - (left + width / 2);
+      if (Math.abs(x) > half) return 0;
+      if (current === 0) return 1;
+      if (current === last) return -1;
+      if (x > half - page * EDGE) return 1;
+      if (x < -half + page * EDGE) return -1;
+      return 0;
+    }
+
+    // Swipes turn pages; vertical drags still scroll (touch-action in CSS).
+    let start: { x: number; y: number } | undefined;
+    let swiped = false;
+    stage.addEventListener('pointerdown', (event) => {
+      swiped = false;
+      start = event.isPrimary ? { x: event.clientX, y: event.clientY } : undefined;
+    });
+    window.addEventListener('pointercancel', () => (start = undefined));
+    window.addEventListener('pointerup', (event) => {
+      if (!start) return;
+      const dx = event.clientX - start.x;
+      const dy = event.clientY - start.y;
+      start = undefined;
+      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+      swiped = true;
+      if (dx > 0) turn(-1);
+      else if (current !== last) turn(1);
+    });
+
+    stage.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'mouse') stage.dataset.edge = String(edgeAt(event));
+    });
+    stage.addEventListener('pointerleave', () => delete stage.dataset.edge);
+
+    stage.addEventListener('click', (event) => {
+      if (swiped) {
+        swiped = false;
+        return;
+      }
+      const hit = event.target as Element;
+      if (!hit.closest('.book-face')) return;
+      const sketch = hit.closest<HTMLElement>('.book-sketch');
+      // detail is 0 when a button is activated from the keyboard.
+      const edge = event.detail > 0 || !sketch ? edgeAt(event) : 0;
+      if (edge) turn(edge);
+      else if (sketch) zoom(sketch);
+    });
+
+    function zoom(sketch: HTMLElement) {
+      zoomImage.removeAttribute('src'); // never flash the previous sketch
+      zoomImage.src = sketch.dataset.zoom!;
+      zoomImage.alt = sketch.dataset.alt!;
+      zoomCaption.textContent =
+        sketch.closest<HTMLElement>('.book-face')!.dataset.caption ?? '';
+      zoomScroll.classList.remove('is-full-size');
+      dialog.showModal();
+    }
+
+    // Click the enlarged sketch for full size; click anywhere else to close.
+    dialog.addEventListener('click', (event) => {
+      if (event.target !== zoomImage) return dialog.close();
+      const box = zoomImage.getBoundingClientRect();
+      const x = (event.clientX - box.left) / box.width;
+      const y = (event.clientY - box.top) / box.height;
+      if (zoomScroll.classList.toggle('is-full-size')) {
+        zoomScroll.scrollTo({
+          left: x * zoomImage.offsetWidth - zoomScroll.clientWidth / 2,
+          top: y * zoomImage.offsetHeight - zoomScroll.clientHeight / 2,
+          behavior: 'instant',
+        });
+      }
+    });
+
+    show(0);
+  }
+
+  document.querySelectorAll<HTMLElement>('.sketchbook').forEach(initSketchbook);
+</script>

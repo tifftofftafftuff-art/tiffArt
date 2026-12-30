@@ -1,0 +1,38 @@
+---
+import { Picture } from 'astro:assets';
+import { getEntry } from 'astro:content';
+import type { Sketchbook } from '../lib/sketchbooks';
+
+interface Props {
+  book: Sketchbook;
+  eager?: boolean;
+}
+
+const { book, eager = false } = Astro.props;
+const { title, dates, cover, showCoverLabel } = book.entry.data;
+const site = (await getEntry('site', 'index'))!.data;
+---
+
+<div class={`book-cover book-cover--${book.color}`} style={`--page-ratio: ${book.ratio}`}>
+  {
+    cover && (
+      <Picture
+        src={cover}
+        formats={['avif', 'webp']}
+        widths={[400, 640, 960]}
+        sizes="(max-width: 40rem) 90vw, 32rem"
+        alt={showCoverLabel ? '' : title}
+        loading={eager ? 'eager' : 'lazy'}
+        draggable="false"
+      />
+    )
+  }
+  {
+    (showCoverLabel || !cover) && (
+      <div class="book-cover-label">
+        <span class="book-cover-title">{title}</span>
+        <span>{[site.artistName, dates].filter(Boolean).join(' · ')}</span>
+      </div>
+    )
+  }
+</div>

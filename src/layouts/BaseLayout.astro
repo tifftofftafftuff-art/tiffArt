@@ -1,5 +1,6 @@
 ---
 import { getCollection, getEntry } from 'astro:content';
+import { getSketchbooks } from '../lib/sketchbooks';
 import '../styles/global.css';
 
 interface Props {
@@ -28,15 +29,21 @@ const canonicalUrl = Astro.site
 // The videos link only appears once at least one video exists.
 const hasVideos = (await getCollection('videos')).length > 0;
 
+// Same for the sketchbook link: hidden until a book has pages.
+const hasSketchbooks = (await getSketchbooks()).length > 0;
+
 const navItems = [
   { href: '/', label: 'Work' },
+  ...(hasSketchbooks ? [{ href: '/sketchbook/', label: 'Sketchbook' }] : []),
   ...(hasVideos ? [{ href: '/videos/', label: 'Videos' }] : []),
   { href: '/about/', label: 'About' },
   { href: '/contact/', label: 'Contact' },
 ];
 
 const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/';
-const isCurrent = (href: string) => (href.replace(/\/$/, '') || '/') === currentPath;
+const isCurrent = (href: string) =>
+  (href.replace(/\/$/, '') || '/') === currentPath ||
+  (href === '/sketchbook/' && currentPath.startsWith('/sketchbook/'));
 ---
 
 <html lang="en">

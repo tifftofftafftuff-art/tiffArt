@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Sketchbook from '../../components/Sketchbook.astro';
+import { getSketchbooks } from '../../lib/sketchbooks';
+
+// A lone book lives at /sketchbook/ itself; several get a page each.
+export async function getStaticPaths() {
+  const books = await getSketchbooks();
+  return books.length > 1
+    ? books.map((book) => ({ params: { slug: book.entry.id }, props: { book } }))
+    : [];
+}
+
+const { book } = Astro.props;
+const { title, dates } = book.entry.data;
+const description = `Flip through ${[title, dates].filter(Boolean).join(', ')}`;
+---
+
+<BaseLayout title={title} description={description}>
+  <a class="back-link sketchbook-back" href="/sketchbook/">&larr; All sketchbooks</a>
+  <h1 class="visually-hidden">{title}</h1>
+  <Sketchbook book={book} />
+</BaseLayout>
