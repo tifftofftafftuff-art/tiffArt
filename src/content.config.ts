@@ -62,4 +62,43 @@ const site = defineCollection({
     }),
 });
 
-export const collections = { artworks, videos, site };
+/** The CMS may save an emptied optional field as '' or null; treat as unset. */
+const blankToUndefined = (value: unknown) =>
+  value === '' || value === null ? undefined : value;
+
+/**
+ * Sketchbooks — one markdown file per book in src/content/sketchbooks/.
+ * `pages` is the ordered list of photos/scans; the optional body is a short
+ * note shown inside the front cover. Books with no pages stay hidden.
+ */
+const sketchbooks = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/sketchbooks' }),
+  schema: ({ image }) =>
+    z.object({
+      title: z.string().trim(),
+      dates: z.preprocess(blankToUndefined, z.coerce.string().optional()),
+      cover: z.preprocess(blankToUndefined, image().optional()),
+      coverColor: z.preprocess(
+        blankToUndefined,
+        z.enum(['pink', 'yellow', 'green', 'blue', 'orange']).optional(),
+      ),
+      showCoverLabel: z.boolean().default(true),
+      sortOrder: z.preprocess(blankToUndefined, z.number().default(0)),
+      pages: z.preprocess(
+        (value) => value || [],
+        z.array(
+          z.object({
+            image: image(),
+            // auto: clearly landscape images are treated as two-page spreads.
+            layout: z.preprocess(
+              blankToUndefined,
+              z.enum(['auto', 'single', 'spread']).default('auto'),
+            ),
+            caption: z.preprocess(blankToUndefined, z.coerce.string().optional()),
+          }),
+        ),
+      ),
+    }),
+});
+
+export const collections = { artworks, videos, sketchbooks, site };

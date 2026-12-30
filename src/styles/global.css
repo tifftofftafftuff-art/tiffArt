@@ -286,6 +286,19 @@ img {
   padding: 2px 14px;
 }
 
+/* Five links don't fit one row at full size on phones. */
+@media (max-width: 40rem) {
+  .site-nav ul {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+
+  .site-nav a {
+    font-size: var(--text-base);
+    padding-inline: 8px;
+  }
+}
+
 .site-nav li:nth-child(odd) a {
   transform: rotate(1.5deg);
 }
@@ -482,6 +495,465 @@ img {
 
 .video-note p {
   margin: 0 2px 6px;
+}
+
+/* --------------------------------------------------------------------------
+   Sketchbook — covers, home teaser, shelf, and the page-turning book
+   -------------------------------------------------------------------------- */
+.book-cover {
+  /* Container so the label scales with the cover, from teaser to full book. */
+  container-type: inline-size;
+  position: relative;
+  aspect-ratio: var(--page-ratio);
+  background: var(--cover-color);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.book-cover--pink {
+  --cover-color: var(--color-accent);
+}
+
+.book-cover--yellow {
+  --cover-color: var(--color-active);
+}
+
+.book-cover--green {
+  --cover-color: var(--color-highlight);
+}
+
+.book-cover--blue {
+  --cover-color: var(--color-doodle-blue);
+}
+
+.book-cover--orange {
+  --cover-color: var(--color-doodle-orange);
+}
+
+.book-cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.book-cover-label {
+  position: relative;
+  max-width: 84%;
+  background: var(--color-surface);
+  border: var(--border-ink);
+  box-shadow: var(--shadow-sm);
+  padding: 4cqi 6cqi;
+  text-align: center;
+  text-transform: lowercase;
+  font-size: max(0.875rem, 5cqi);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  transform: rotate(-2deg);
+}
+
+.book-cover-title {
+  display: block;
+  font-family: var(--font-display);
+  font-size: max(1.125rem, 9cqi);
+  line-height: var(--leading-heading);
+}
+
+.sketchbook-card {
+  display: block;
+  text-decoration: none;
+}
+
+.sketchbook-card .book-cover {
+  border: var(--border-ink);
+  box-shadow: var(--shadow-lg);
+}
+
+.sketchbook-card-title {
+  display: block;
+  margin-top: var(--space-sm);
+  font-weight: 700;
+  text-transform: lowercase;
+}
+
+.sketchbook-teaser {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-lg) var(--space-xl);
+  margin-block-start: var(--space-2xl);
+}
+
+.sketchbook-teaser h2 {
+  margin-block: 0 var(--space-md);
+}
+
+.sketchbook-teaser .sketchbook-card {
+  width: 13rem;
+  transform: rotate(-3deg);
+}
+
+.sketchbook-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: 46px 40px;
+  align-items: end;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sketchbook-shelf li {
+  max-width: 18rem;
+}
+
+.sketchbook-shelf li:nth-child(odd) {
+  transform: rotate(-1.3deg);
+}
+
+.sketchbook-shelf li:nth-child(even) {
+  transform: rotate(1.1deg);
+}
+
+.book-button {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  line-height: 1.5;
+  text-decoration: none;
+  text-transform: lowercase;
+  padding: 4px 20px;
+  border: var(--border-ink);
+  background: var(--color-highlight);
+  color: var(--color-text);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  transform: rotate(-1deg);
+}
+
+.book-button:hover {
+  background: var(--color-active);
+  color: var(--color-text);
+}
+
+.book-button:active {
+  box-shadow: 2px 2px 0 var(--color-border);
+  translate: 2px 3px;
+}
+
+.book-button:disabled {
+  visibility: hidden;
+}
+
+.sketchbook-heading {
+  margin-block: var(--space-sm) var(--space-md);
+}
+
+.sketchbook-back {
+  margin-block: var(--space-sm) var(--space-md);
+}
+
+.sketchbook {
+  /* As wide as the column allows, but short enough that a whole page plus
+     the controls fit on screen (with a floor for landscape phones). */
+  --page-height: max(18rem, 100svh - 21rem);
+  --page-width: min(
+    (min(100vw, var(--content-max-width)) - 10vw) / 2 - 0.75rem,
+    var(--page-height) * var(--page-ratio)
+  );
+}
+
+@media (max-width: 40rem) {
+  .sketchbook {
+    /* Swiping needs no buttons, so favour a bigger page over fitting them. */
+    --page-height: max(18rem, 100svh - 14rem);
+    --page-width: min(88vw, var(--page-height) * var(--page-ratio));
+  }
+}
+
+.book-stage {
+  /* Bleeds into the gutters so a neighbouring page can peek in on phones. */
+  margin-inline: -5vw;
+  padding-block: var(--space-xs) var(--space-md);
+  overflow-x: clip;
+  perspective: 2200px;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.book {
+  position: relative;
+  width: calc(var(--page-width) * 2);
+  height: calc(var(--page-width) / var(--page-ratio));
+  left: 50%;
+  margin-left: calc(var(--page-width) * -1);
+  transform-style: preserve-3d;
+  /* Closed, or one page at a time: slide so that page is centred. */
+  transform: translateX(-25%);
+}
+
+.book[data-view='both'] {
+  transform: none;
+}
+
+.book[data-view='left'] {
+  transform: translateX(25%);
+}
+
+/* The hard shadow is a separate layer below the pages; on the pages it would
+   rotate with them and fall across the fold. */
+.book-shadow {
+  position: absolute;
+  inset-block: 0;
+  width: 50%;
+  background: var(--color-border);
+  transform: translate3d(6px, 7px, -12px);
+}
+
+.book-shadow--right {
+  left: 50%;
+}
+
+.book-shadow--left,
+.is-closed-back .book-shadow--right {
+  opacity: 0;
+}
+
+.book[data-view]:not(.is-closed-front) .book-shadow--left {
+  opacity: 1;
+}
+
+.book-leaf {
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: 50%;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--depth) * -1.5px)) rotateY(var(--angle, 0deg));
+  /* Coplanar with its faces, so it would otherwise swallow their clicks. */
+  pointer-events: none;
+}
+
+.book-leaf[hidden] {
+  display: none;
+}
+
+.book-leaf.is-turned {
+  --angle: -180deg;
+}
+
+.book-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--color-surface);
+  border: var(--border-ink);
+  pointer-events: auto;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.book-face--front {
+  border-left-width: 1px;
+}
+
+.book-face--back {
+  border-right-width: 1px;
+  transform: rotateY(180deg);
+}
+
+.book-face .book-cover {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.book-face[data-kind^='inside'] {
+  background: var(--color-bg);
+}
+
+/* Soft crease along the fold */
+.book-face--front:not([data-kind='cover'])::after,
+.book-face--back:not([data-kind='back'])::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 7%;
+  background: linear-gradient(to right, rgba(25, 25, 25, 0.16), transparent);
+  pointer-events: none;
+}
+
+.book-face--back:not([data-kind='back'])::after {
+  left: auto;
+  right: 0;
+  transform: scaleX(-1);
+}
+
+.book-open,
+.book-sketch {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.book-open:focus-visible,
+.book-sketch:focus-visible {
+  outline-offset: -5px;
+}
+
+.book-sketch {
+  cursor: zoom-in;
+}
+
+.book-stage[data-edge='1'] .book-face,
+.book-stage[data-edge='-1'] .book-face,
+.book-stage[data-edge='1'] .book-sketch,
+.book-stage[data-edge='-1'] .book-sketch {
+  cursor: pointer;
+}
+
+.book-sketch img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+}
+
+/* Each half of a spread holds the whole image, shifted to its own side. */
+.book-sketch--left img,
+.book-sketch--right img {
+  width: 200%;
+}
+
+.book-sketch--right img {
+  left: -100%;
+}
+
+.book-note {
+  height: 100%;
+  overflow-y: auto;
+  padding: 10%;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+}
+
+.book-note p {
+  margin: 0 0 var(--space-xs);
+}
+
+.book-note-title {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  line-height: var(--leading-heading);
+  text-transform: lowercase;
+}
+
+.book-captions {
+  display: flex;
+  width: calc(var(--page-width) * 2);
+  max-width: 100%;
+  min-height: 1.875rem; /* one line, so the controls don't jump */
+  margin-inline: auto;
+  text-align: center;
+}
+
+.book-captions p {
+  flex: 1;
+  margin: 0;
+  padding-inline: var(--space-xs);
+}
+
+.book-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-md);
+  margin-top: var(--space-xs);
+}
+
+.book-status {
+  margin: 0;
+  min-width: 8.5rem;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.book-zoom {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: var(--space-md);
+  border: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.book-zoom[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.book-zoom-close {
+  align-self: flex-end;
+  flex: none;
+}
+
+.book-zoom-scroll {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+}
+
+.book-zoom img {
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+
+.book-zoom-scroll.is-full-size {
+  display: block;
+  overflow: auto;
+}
+
+.book-zoom-scroll.is-full-size img {
+  max-width: none;
+  max-height: none;
+  margin-inline: auto;
+  cursor: zoom-out;
+}
+
+.book-zoom-caption {
+  flex: none;
+  margin: 0;
+  text-align: center;
+}
+
+.book-zoom-caption:empty {
+  display: none;
 }
 
 /* --------------------------------------------------------------------------
@@ -935,6 +1407,40 @@ img {
   .contact-form button:active {
     scale: 0.94;
     box-shadow: 2px 2px 0 var(--color-border);
+  }
+
+  /* ------------------------------------------------------------------
+     Sketchbook: pages turn on the spine, and the outer edge of a page
+     lifts a little when the pointer is over it.
+     ------------------------------------------------------------------ */
+  .book,
+  .book-leaf {
+    transition: transform 0.75s var(--ease-out-soft);
+  }
+
+  .book-shadow {
+    transition: opacity 0.3s ease 0.3s;
+  }
+
+  .book-stage[data-edge='1'] .is-turned + .book-leaf:not(.is-turned),
+  .book-stage[data-edge='1'] .is-closed-front .book-shadow + .book-leaf {
+    --angle: -9deg;
+  }
+
+  .book-stage[data-edge='-1'] .book-leaf.is-turned:not(:has(+ .is-turned)) {
+    --angle: -171deg;
+  }
+
+  .sketchbook-card,
+  .book-button {
+    transition:
+      translate 0.5s var(--ease-spring),
+      background-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  .sketchbook-card:hover {
+    translate: 0 -6px;
   }
 
   /* ------------------------------------------------------------------

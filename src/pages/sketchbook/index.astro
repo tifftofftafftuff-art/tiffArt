@@ -1,0 +1,37 @@
+---
+import { getEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Sketchbook from '../../components/Sketchbook.astro';
+import SketchbookCover from '../../components/SketchbookCover.astro';
+import { getSketchbooks } from '../../lib/sketchbooks';
+
+const site = (await getEntry('site', 'index'))!.data;
+const books = await getSketchbooks();
+const description = `Flip through the sketchbooks of ${site.artistName}`;
+---
+
+<BaseLayout title="Sketchbook" description={description}>
+  <h1 class="sketchbook-heading">{books.length > 1 ? 'sketchbooks' : 'sketchbook'}</h1>
+  {
+    books.length === 0 && (
+      <div class="prose">
+        <p>nothing here yet — check back soon ☆</p>
+      </div>
+    )
+  }
+  {books.length === 1 && <Sketchbook book={books[0]!} />}
+  {
+    books.length > 1 && (
+      <ul class="sketchbook-shelf">
+        {books.map((book) => (
+          <li>
+            <a class="sketchbook-card" href={`/sketchbook/${book.entry.id}/`}>
+              <SketchbookCover book={book} eager />
+              <span class="sketchbook-card-title">{book.entry.data.title}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</BaseLayout>

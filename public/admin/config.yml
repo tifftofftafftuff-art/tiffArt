@@ -88,6 +88,66 @@ collections:
         required: false
         hint: Optional short note shown under the video.
 
+  - name: sketchbooks
+    label: Sketchbooks
+    label_singular: Sketchbook
+    folder: src/content/sketchbooks
+    create: true
+    delete: true
+    media_folder: '../../assets/media'
+    public_folder: '../../assets/media'
+    slug: '{{slug}}'
+    summary: '{{title}}'
+    sortable_fields: [sortOrder, title]
+    fields:
+      - { name: title, label: Title, widget: string, hint: Shown on the cover. }
+      - { name: dates, label: 'Dates (e.g. 2025 or spring 2026)', widget: string, required: false }
+      - name: cover
+        label: Cover art
+        widget: image
+        required: false
+        hint: Optional. Without it the book gets a plain colored cover.
+      - name: coverColor
+        label: Cover color
+        widget: select
+        required: false
+        options: [pink, yellow, green, blue, orange]
+        hint: Optional. Used for the back cover too. Leave empty and one is picked for you.
+      - name: showCoverLabel
+        label: Show the title sticker on the cover
+        widget: boolean
+        default: true
+        hint: Turn off if your cover art already has a title.
+      - name: sortOrder
+        label: Sort order
+        widget: number
+        value_type: int
+        default: 0
+        hint: Lower numbers appear first. The first book is the one shown on the home page.
+      - name: pages
+        label: Pages
+        label_singular: Page
+        widget: list
+        required: false
+        summary: '{{caption}}'
+        hint: Drag to reorder. The book stays hidden on the site until it has at least one page.
+        fields:
+          - { name: image, label: Photo or scan, widget: image }
+          - name: layout
+            label: What does the photo show?
+            widget: select
+            default: auto
+            options:
+              - { value: auto, label: 'Figure it out (wide photos fill both pages)' }
+              - { value: single, label: One page }
+              - { value: spread, label: Two pages (open book) }
+          - { name: caption, label: Caption or date, widget: string, required: false }
+      - name: body
+        label: Note
+        widget: markdown
+        required: false
+        hint: Optional short note shown inside the front cover.
+
   - name: site
     label: Site settings
     files:

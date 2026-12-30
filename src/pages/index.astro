@@ -2,6 +2,8 @@
 import { getCollection, getEntry } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ArtworkCard from '../components/ArtworkCard.astro';
+import SketchbookCover from '../components/SketchbookCover.astro';
+import { getSketchbooks } from '../lib/sketchbooks';
 
 const siteEntry = await getEntry('site', 'index');
 const site = siteEntry!.data;
@@ -42,6 +44,9 @@ const description = site.tagline
   ? `${site.artistName} — ${site.tagline}`
   : `Portfolio of ${site.artistName}`;
 
+// Teaser for the first sketchbook; absent until one has pages.
+const [sketchbook] = await getSketchbooks();
+
 // Index within the whole page, used to eager-load only the first row or so.
 let renderedCount = 0;
 ---
@@ -60,5 +65,20 @@ let renderedCount = 0;
         </ul>
       </section>
     ))
+  }
+  {
+    sketchbook && (
+      <section class="sketchbook-teaser" aria-labelledby="sketchbook-teaser-title">
+        <a class="sketchbook-card" href="/sketchbook/" tabindex="-1" aria-hidden="true">
+          <SketchbookCover book={sketchbook} />
+        </a>
+        <div>
+          <h2 id="sketchbook-teaser-title">sketchbook</h2>
+          <a class="book-button" href="/sketchbook/">
+            flip through it &rarr;
+          </a>
+        </div>
+      </section>
+    )
   }
 </BaseLayout>
