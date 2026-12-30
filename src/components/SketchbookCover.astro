@@ -13,7 +13,7 @@ const { title, dates, cover, showCoverLabel } = book.entry.data;
 const site = (await getEntry('site', 'index'))!.data;
 ---
 
-<div class={`book-cover book-cover--${book.color}`} style={`--page-ratio: ${book.ratio}`}>
+<div class={`book-cover book-tint--${book.color}`} style={`--page-ratio: ${book.ratio}`}>
   {
     cover && (
       <Picture

@@ -498,37 +498,73 @@ img {
 }
 
 /* --------------------------------------------------------------------------
-   Sketchbook — covers, home teaser, shelf, and the page-turning book
+   Sketchbook — covers, home teaser, shelf, and the page-turning book.
+   Built like a real hardback: cloth boards a little larger than the paper,
+   page edges, patterned endpapers with a name plate, elastic and ribbon.
    -------------------------------------------------------------------------- */
+.book-tint--pink {
+  --cover-color: var(--color-accent);
+  --ribbon-color: var(--color-doodle-blue);
+}
+
+.book-tint--yellow {
+  --cover-color: var(--color-active);
+  --ribbon-color: var(--color-accent);
+}
+
+.book-tint--green {
+  --cover-color: var(--color-highlight);
+  --ribbon-color: var(--color-doodle-orange);
+}
+
+.book-tint--blue {
+  --cover-color: var(--color-doodle-blue);
+  --ribbon-color: var(--color-active);
+}
+
+.book-tint--orange {
+  --cover-color: var(--color-doodle-orange);
+  --ribbon-color: var(--color-highlight);
+}
+
 .book-cover {
   /* Container so the label scales with the cover, from teaser to full book. */
   container-type: inline-size;
   position: relative;
-  aspect-ratio: var(--page-ratio);
-  background: var(--cover-color);
   display: grid;
   place-items: center;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
+  background: var(--cover-color);
 }
 
-.book-cover--pink {
-  --cover-color: var(--color-accent);
+/* Woven cloth */
+.book-cover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(0deg, rgba(25, 25, 25, 0.07) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.13) 0 1px, transparent 1px 3px);
 }
 
-.book-cover--yellow {
-  --cover-color: var(--color-active);
+/* Spine binding and the hinge the cover folds along */
+.book-cover::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 9%;
+  background: rgba(25, 25, 25, 0.16);
+  border-right: 2px solid rgba(25, 25, 25, 0.55);
 }
 
-.book-cover--green {
-  --cover-color: var(--color-highlight);
-}
-
-.book-cover--blue {
-  --cover-color: var(--color-doodle-blue);
-}
-
-.book-cover--orange {
-  --cover-color: var(--color-doodle-orange);
+.book-face--back .book-cover::after {
+  left: auto;
+  right: 0;
+  border-right: 0;
+  border-left: 2px solid rgba(25, 25, 25, 0.55);
 }
 
 .book-cover img {
@@ -541,24 +577,96 @@ img {
 
 .book-cover-label {
   position: relative;
-  max-width: 84%;
+  max-width: 66%;
+  margin-right: 3%;
+  color: var(--color-text);
   background: var(--color-surface);
   border: var(--border-ink);
   box-shadow: var(--shadow-sm);
-  padding: 4cqi 6cqi;
+  padding: 5cqi 5cqi 4cqi;
   text-align: center;
   text-transform: lowercase;
-  font-size: max(0.875rem, 5cqi);
+  font-size: max(0.8125rem, 4.6cqi);
   line-height: 1.25;
   overflow-wrap: anywhere;
-  transform: rotate(-2deg);
+  transform: rotate(-2.5deg);
+}
+
+/* The label is taped on, like the gallery cards. */
+.book-cover-label::before {
+  content: '';
+  position: absolute;
+  top: -4cqi;
+  left: 32%;
+  width: 22cqi;
+  height: 7cqi;
+  background: var(--tape-yellow);
+  border-inline: 1px dashed rgba(25, 25, 25, 0.3);
+  transform: rotate(-4deg);
+}
+
+.book-tint--yellow .book-cover-label::before,
+.book-tint--yellow.book-cover .book-cover-label::before {
+  background: var(--tape-pink);
 }
 
 .book-cover-title {
   display: block;
   font-family: var(--font-display);
-  font-size: max(1.125rem, 9cqi);
+  font-size: max(1rem, 8cqi);
   line-height: var(--leading-heading);
+}
+
+/* Closed book, for the shelf and home page */
+.closed-book {
+  display: block;
+  position: relative;
+  aspect-ratio: var(--page-ratio);
+  perspective: 900px;
+}
+
+.closed-book > * {
+  position: absolute;
+  inset: 0;
+}
+
+.closed-book-board,
+.closed-book-cover {
+  border: var(--border-ink);
+  border-radius: 3px 12px 12px 3px;
+  background: var(--cover-color);
+}
+
+.closed-book-board {
+  box-shadow: var(--shadow-lg);
+}
+
+.closed-book > .closed-book-pages {
+  inset: 5px 6px 5px 0;
+  border: 1.5px solid var(--color-border);
+  border-radius: 2px 8px 8px 2px;
+  background: repeating-linear-gradient(90deg, var(--color-surface) 0 2px, #cfc8b6 2px 3px) right / 10px 100% no-repeat
+    var(--color-surface);
+}
+
+.closed-book-cover {
+  overflow: hidden;
+  transform-origin: left center;
+}
+
+.closed-book > .closed-book-band {
+  inset: -1px 11% -1px auto;
+  width: 10px;
+  background: var(--color-border);
+}
+
+.closed-book > .closed-book-ribbon {
+  inset: auto auto -22px 16%;
+  width: 13px;
+  height: 40px;
+  background: var(--ribbon-color);
+  border: 2px solid var(--color-border);
+  transform-origin: top;
 }
 
 .sketchbook-card {
@@ -566,14 +674,9 @@ img {
   text-decoration: none;
 }
 
-.sketchbook-card .book-cover {
-  border: var(--border-ink);
-  box-shadow: var(--shadow-lg);
-}
-
 .sketchbook-card-title {
   display: block;
-  margin-top: var(--space-sm);
+  margin-top: var(--space-lg);
   font-weight: 700;
   text-transform: lowercase;
 }
@@ -647,6 +750,29 @@ img {
   visibility: hidden;
 }
 
+/* Hand-drawn arrows */
+.book-button svg {
+  display: block;
+  width: 2.5rem;
+  height: 1.5rem;
+  margin-block: 6px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+
+.book-button .icon-restart,
+.book-button.is-restart .icon-next {
+  display: none;
+}
+
+.book-button.is-restart .icon-restart {
+  display: block;
+}
+
 .sketchbook-heading {
   margin-block: var(--space-sm) var(--space-md);
 }
@@ -658,9 +784,13 @@ img {
 .sketchbook {
   /* As wide as the column allows, but short enough that a whole page plus
      the controls fit on screen (with a floor for landscape phones). */
-  --page-height: max(18rem, 100svh - 21rem);
+  --page-height: max(18rem, 100svh - 22rem);
+  --overhang: 7px; /* board showing around the paper */
+  --paper-shade: #8a6a4a; /* warm, so paper dims without going gray */
+  --edges: 9px; /* room for the page edges */
+  --rim: calc(var(--overhang) + var(--edges));
   --page-width: min(
-    (min(100vw, var(--content-max-width)) - 10vw) / 2 - 0.75rem,
+    (min(100vw, var(--content-max-width)) - 10vw) / 2 - 2rem,
     var(--page-height) * var(--page-ratio)
   );
 }
@@ -668,130 +798,327 @@ img {
 @media (max-width: 40rem) {
   .sketchbook {
     /* Swiping needs no buttons, so favour a bigger page over fitting them. */
-    --page-height: max(18rem, 100svh - 14rem);
-    --page-width: min(88vw, var(--page-height) * var(--page-ratio));
+    --page-height: max(18rem, 100svh - 15rem);
+    --overhang: 5px;
+    --edges: 6px;
+    --page-width: min(85vw, var(--page-height) * var(--page-ratio));
   }
 }
 
 .book-stage {
   /* Bleeds into the gutters so a neighbouring page can peek in on phones. */
   margin-inline: -5vw;
-  padding-block: var(--space-xs) var(--space-md);
+  padding-block: var(--space-sm) var(--space-lg);
   overflow-x: clip;
-  perspective: 2200px;
-  touch-action: pan-y pinch-zoom;
   user-select: none;
   -webkit-user-select: none;
 }
 
 .book {
+  --board-width: calc(var(--page-width) + var(--rim));
   position: relative;
-  width: calc(var(--page-width) * 2);
-  height: calc(var(--page-width) / var(--page-ratio));
+  width: calc(var(--board-width) * 2);
+  height: calc(var(--page-width) / var(--page-ratio) + var(--overhang) * 2);
   left: 50%;
-  margin-left: calc(var(--page-width) * -1);
-  transform-style: preserve-3d;
-  /* Closed, or one page at a time: slide so that page is centred. */
-  transform: translateX(-25%);
+  margin-left: calc(var(--board-width) * -1);
+  /* The script takes over from this closed position. */
+  transform: translateX(-25%) rotate(-1.6deg);
 }
 
-.book[data-view='both'] {
-  transform: none;
+/* On every descendant: a clipped or scrolling box inside would otherwise
+   reclaim sideways swipes for itself. */
+.book-stage,
+.book-stage * {
+  touch-action: pan-y pinch-zoom;
 }
 
-.book[data-view='left'] {
-  transform: translateX(25%);
-}
-
-/* The hard shadow is a separate layer below the pages; on the pages it would
-   rotate with them and fall across the fold. */
-.book-shadow {
+/* Hard shadow on the table */
+.book-ground {
   position: absolute;
-  inset-block: 0;
+  top: 7px;
+  bottom: -7px;
+  left: calc(50% + 6px);
   width: 50%;
   background: var(--color-border);
-  transform: translate3d(6px, 7px, -12px);
+  border-radius: 3px 14px 14px 3px;
+  transform-origin: left;
 }
 
-.book-shadow--right {
-  left: 50%;
+.book-ground--left {
+  left: 6px;
+  border-radius: 14px 3px 3px 14px;
+  transform-origin: right;
+  transform: scaleX(0);
 }
 
-.book-shadow--left,
-.is-closed-back .book-shadow--right {
-  opacity: 0;
-}
-
-.book[data-view]:not(.is-closed-front) .book-shadow--left {
-  opacity: 1;
-}
-
-.book-leaf {
+.book-ribbon {
   position: absolute;
-  inset-block: 0;
-  left: 50%;
-  width: 50%;
-  transform-origin: left center;
-  transform-style: preserve-3d;
-  transform: translateZ(calc(var(--depth) * -1.5px)) rotateY(var(--angle, 0deg));
-  /* Coplanar with its faces, so it would otherwise swallow their clicks. */
-  pointer-events: none;
+  /* Follows the spine round to the other side as the back cover closes. */
+  left: calc(55% - var(--finished, 0) * (10% + 15px));
+  bottom: -27px;
+  width: 15px;
+  height: 60px;
+  background: var(--ribbon-color);
+  border: 2px solid var(--color-border);
+  transform-origin: top;
+  transform: rotate(calc(3deg + var(--sway, 0deg)));
 }
 
-.book-leaf[hidden] {
+/* Page edges, fanned out from under the top page */
+.book-stack {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--overhang) + 1px);
+  bottom: calc(var(--overhang) - 2px);
+  left: 50%;
+  width: calc(var(--page-width) + var(--edges) * var(--thickness, 1));
+  border: 1.5px solid var(--color-border);
+  border-radius: 2px 9px 9px 2px;
+  background: repeating-linear-gradient(90deg, #fffdf6 0 2px, #bdb6a4 2px 3px);
+}
+
+.book-stack--left {
+  left: auto;
+  right: 50%;
+  border-radius: 9px 2px 2px 9px;
+}
+
+.book-leaf[hidden],
+.book-stack[hidden] {
   display: none;
 }
 
-.book-leaf.is-turned {
-  --angle: -180deg;
-}
-
+/* Leaves are only holders; each face lies on its own side of the spine. */
 .book-face {
   position: absolute;
-  inset: 0;
+  z-index: 3;
+  top: var(--overhang);
+  left: 50%;
+  width: var(--page-width);
+  height: calc(100% - var(--overhang) * 2);
   overflow: hidden;
-  background: var(--color-surface);
-  border: var(--border-ink);
-  pointer-events: auto;
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
-}
-
-.book-face--front {
+  visibility: hidden;
+  background: #fffdf6;
+  border: 1.5px solid var(--color-border);
   border-left-width: 1px;
+  border-radius: 2px 9px 9px 2px;
 }
 
 .book-face--back {
+  left: calc(50% - var(--page-width));
+  border-left-width: 1.5px;
   border-right-width: 1px;
-  transform: rotateY(180deg);
+  border-radius: 9px 2px 2px 9px;
 }
 
-.book-face .book-cover {
-  width: 100%;
+.book-face[data-shown] {
+  visibility: visible;
+}
+
+.book-face[data-shown='board'] {
+  z-index: 1;
+}
+
+/* Boards: the covers and the endpapers pasted inside them */
+.book-face:is([data-kind='cover'], [data-kind='back'], [data-kind^='inside']) {
+  top: 0;
+  width: var(--board-width);
   height: 100%;
-  aspect-ratio: auto;
+  border: var(--border-ink);
+  border-radius: 3px 14px 14px 3px;
+  background: var(--cover-color);
 }
 
-.book-face[data-kind^='inside'] {
-  background: var(--color-bg);
+.book-face--back:is([data-kind='back'], [data-kind='inside-front']) {
+  left: 0;
+  border-radius: 14px 3px 3px 14px;
 }
 
-/* Soft crease along the fold */
-.book-face--front:not([data-kind='cover'])::after,
-.book-face--back:not([data-kind='back'])::after {
+.book-face[data-kind^='inside']::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 8px;
+  border: 1.5px solid var(--color-border);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' fill='none' stroke='%23191919' stroke-opacity='.34' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M24 10l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z'/%3E%3Ccircle cx='72' cy='70' r='4'/%3E%3Cpath d='M72 66c-6-9 6-9 0 0m4 3c9-6 9 6 0 1m-2 4c6 9-6 9-3 0m-3-3c-9 6-9-6 0-2M70 18q5-7 10 0t10 0M14 72q5-7 10 0t10 0'/%3E%3C/svg%3E"),
+    color-mix(in srgb, var(--cover-color) 38%, var(--color-bg));
+}
+
+.book-face[data-kind='inside-front']::before {
+  right: 0;
+  border-radius: 8px 0 0 8px;
+}
+
+.book-face[data-kind='inside-back']::before {
+  left: 0;
+  border-radius: 0 8px 8px 0;
+}
+
+/* The page rolls down into the fold */
+.book-face:not([data-kind='cover'], [data-kind='back'])::after {
   content: '';
   position: absolute;
   inset-block: 0;
   left: 0;
-  width: 7%;
-  background: linear-gradient(to right, rgba(25, 25, 25, 0.16), transparent);
+  width: 14%;
+  background: linear-gradient(
+    to right,
+    rgba(25, 25, 25, 0.24),
+    rgba(25, 25, 25, 0.08) 28%,
+    rgba(255, 255, 255, 0.08) 62%,
+    transparent
+  );
   pointer-events: none;
 }
 
-.book-face--back:not([data-kind='back'])::after {
+.book-face--back:not([data-kind='cover'], [data-kind='back'])::after {
   left: auto;
   right: 0;
   transform: scaleX(-1);
+}
+
+/* Shadow a turning page throws on the pages below it */
+.book-cast {
+  position: absolute;
+  z-index: 4;
+  top: var(--overhang);
+  bottom: var(--overhang);
+  left: 50%;
+  width: var(--page-width);
+  overflow: hidden;
+  border-radius: 2px 9px 9px 2px;
+  pointer-events: none;
+}
+
+.book-cast--left {
+  left: calc(50% - var(--page-width));
+  border-radius: 9px 2px 2px 9px;
+}
+
+.book-cast::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  transform: scaleX(var(--reach, 0));
+  background: linear-gradient(to right, rgba(25, 25, 25, 0.18) 80%, rgba(25, 25, 25, 0.08) 92%, transparent);
+}
+
+.book-cast--left::before {
+  transform-origin: right;
+  background: linear-gradient(to left, rgba(25, 25, 25, 0.18) 80%, rgba(25, 25, 25, 0.08) 92%, transparent);
+}
+
+/* Turning sheets, cut into strips by the script */
+.book-sheets {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  /* Seen from the reader's side: pages rise up and away, not over the text. */
+  perspective: 2400px;
+  perspective-origin: 50% 82%;
+  pointer-events: none;
+}
+
+.book-sheet {
+  position: absolute;
+  top: var(--overhang);
+  left: 50%;
+  width: var(--page-width);
+  height: calc(100% - var(--overhang) * 2);
+  transform-style: preserve-3d;
+  visibility: hidden;
+}
+
+.book-sheet:not(.is-flying) * {
+  visibility: hidden;
+}
+
+.book-sheet--board {
+  top: 0;
+  width: var(--board-width);
+  height: 100%;
+}
+
+.book-strip {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.book-strip-side {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.is-flying .book-strip-side {
+  visibility: visible;
+}
+
+.book-strip-side--back {
+  transform: rotateY(180deg);
+}
+
+.book-slice {
+  position: absolute;
+  inset-block: 0;
+}
+
+.book-slice .book-face.book-face {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Shading, above the face */
+.book-strip-side i {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  opacity: 0;
+}
+
+.book-strip-side .to-right {
+  background: linear-gradient(to right, var(--paper-shade), transparent);
+}
+
+.book-strip-side .to-left {
+  background: linear-gradient(to left, var(--paper-shade), transparent);
+}
+
+/* A lone board has rounded corners; keep its shading inside them. */
+.book-sheet--board .book-strip-side--front {
+  border-radius: 3px 14px 14px 3px;
+}
+
+.book-sheet--board .book-strip-side--back {
+  border-radius: 14px 3px 3px 14px;
+}
+
+/* Elastic that holds the book shut; slips off as it opens */
+.book-band {
+  position: absolute;
+  z-index: 6;
+  top: -2px;
+  bottom: -2px;
+  left: 93%;
+  width: 13px;
+  background: repeating-linear-gradient(90deg, var(--color-border) 0 2px, #3a3a3a 2px 3px);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(70px) rotate(5deg) scaleY(0.94);
+}
+
+.is-closed .book-band {
+  opacity: 1;
+  transform: none;
 }
 
 .book-open,
@@ -814,15 +1141,21 @@ img {
   outline-offset: -5px;
 }
 
-.book-sketch {
+.book-stage .book-sketch,
+.book-stage .book-open {
+  cursor: inherit;
+}
+
+.book-stage[data-cursor='turn'] {
+  cursor: pointer;
+}
+
+.book-stage[data-cursor='zoom'] {
   cursor: zoom-in;
 }
 
-.book-stage[data-edge='1'] .book-face,
-.book-stage[data-edge='-1'] .book-face,
-.book-stage[data-edge='1'] .book-sketch,
-.book-stage[data-edge='-1'] .book-sketch {
-  cursor: pointer;
+.book-stage[data-cursor='drag'] {
+  cursor: grabbing;
 }
 
 .book-sketch img {
@@ -845,21 +1178,35 @@ img {
   left: -100%;
 }
 
-.book-note {
-  height: 100%;
+/* Name plate pasted on the front endpaper */
+.book-plate {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  width: 72%;
+  max-height: 86%;
   overflow-y: auto;
-  padding: 10%;
+  padding: 1.125rem 1rem 0.875rem;
+  background: var(--color-surface);
+  border: var(--border-ink);
+  outline: 1.5px solid var(--color-border);
+  outline-offset: -8px;
   text-align: center;
-  display: flex;
-  flex-direction: column;
-  justify-content: safe center;
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  transform: translate(-50%, -50%) rotate(-1.2deg);
 }
 
-.book-note p {
+.book-plate p {
   margin: 0 0 var(--space-xs);
 }
 
-.book-note-title {
+.book-plate-from {
+  color: var(--color-text-muted);
+}
+
+.book-plate-name {
   font-family: var(--font-display);
   font-size: var(--text-lg);
   line-height: var(--leading-heading);
@@ -868,7 +1215,7 @@ img {
 
 .book-captions {
   display: flex;
-  width: calc(var(--page-width) * 2);
+  width: calc((var(--page-width) + var(--rim)) * 2);
   max-width: 100%;
   min-height: 1.875rem; /* one line, so the controls don't jump */
   margin-inline: auto;
@@ -891,7 +1238,7 @@ img {
 
 .book-status {
   margin: 0;
-  min-width: 8.5rem;
+  min-width: min(8.5rem, 32vw);
   text-align: center;
   color: var(--color-text-muted);
 }
@@ -905,6 +1252,10 @@ img {
   border: 0;
   background: var(--color-bg);
   color: var(--color-text);
+}
+
+.book-zoom::backdrop {
+  background: transparent;
 }
 
 .book-zoom[open] {
@@ -921,16 +1272,19 @@ img {
 .book-zoom-scroll {
   flex: 1;
   min-height: 0;
+  container-type: size;
   display: grid;
-  grid-template: 100% / 100%;
   place-items: center;
 }
 
 .book-zoom img {
-  max-width: 100%;
-  max-height: 100%;
-  min-height: 0;
-  object-fit: contain;
+  --ratio: calc(var(--width) / var(--height));
+  /* Fits the space left, minus room for the hard shadow. */
+  width: min(100cqw - 10px, (100cqh - 12px) * var(--ratio), var(--width) * 1px);
+  max-width: none;
+  aspect-ratio: var(--ratio);
+  border: var(--border-ink);
+  box-shadow: var(--shadow-lg);
   cursor: zoom-in;
 }
 
@@ -940,9 +1294,7 @@ img {
 }
 
 .book-zoom-scroll.is-full-size img {
-  max-width: none;
-  max-height: none;
-  margin-inline: auto;
+  width: max(100cqw - 10px, var(--width) * 1px);
   cursor: zoom-out;
 }
 
@@ -1410,28 +1762,37 @@ img {
   }
 
   /* ------------------------------------------------------------------
-     Sketchbook: pages turn on the spine, and the outer edge of a page
-     lifts a little when the pointer is over it.
+     Sketchbook. Page turns are driven by src/scripts/sketchbook.ts; these
+     are the supporting touches around them.
      ------------------------------------------------------------------ */
-  .book,
-  .book-leaf {
-    transition: transform 0.75s var(--ease-out-soft);
+  .book-stack {
+    transition: width 0.5s var(--ease-out-soft);
   }
 
-  .book-shadow {
-    transition: opacity 0.3s ease 0.3s;
+  .book-band {
+    transition:
+      transform 0.42s cubic-bezier(0.5, -0.4, 0.7, 1),
+      opacity 0.18s ease 0.22s;
   }
 
-  .book-stage[data-edge='1'] .is-turned + .book-leaf:not(.is-turned),
-  .book-stage[data-edge='1'] .is-closed-front .book-shadow + .book-leaf {
-    --angle: -9deg;
+  /* Snaps back on just after the cover lands. */
+  .is-closed .book-band {
+    transition:
+      transform 0.55s var(--ease-spring) 0.1s,
+      opacity 0.1s ease 0.1s;
   }
 
-  .book-stage[data-edge='-1'] .book-leaf.is-turned:not(:has(+ .is-turned)) {
-    --angle: -171deg;
+  .book-captions p {
+    animation: caption-in 0.45s var(--ease-out-soft) 0.25s both;
   }
 
-  .sketchbook-card,
+  @keyframes caption-in {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+
   .book-button {
     transition:
       translate 0.5s var(--ease-spring),
@@ -1439,8 +1800,48 @@ img {
       box-shadow 0.15s ease;
   }
 
-  .sketchbook-card:hover {
-    translate: 0 -6px;
+  .book-button svg {
+    transition: translate 0.45s var(--ease-spring), rotate 0.6s var(--ease-spring);
+  }
+
+  .book-button:hover .icon-next {
+    translate: 4px 0;
+  }
+
+  .book-button[data-turn='-1']:hover svg {
+    translate: -4px 0;
+  }
+
+  .book-button:hover .icon-restart {
+    rotate: -50deg;
+  }
+
+  .closed-book-cover {
+    transition: transform 0.7s var(--ease-spring);
+  }
+
+  .closed-book-band {
+    transition: translate 0.4s var(--ease-out-soft), opacity 0.2s ease 0.1s;
+  }
+
+  .closed-book-ribbon {
+    transition: rotate 0.7s var(--ease-spring);
+  }
+
+  .sketchbook-card:hover .closed-book-cover,
+  .sketchbook-teaser:has(.book-button:hover) .closed-book-cover {
+    transform: rotateY(-26deg);
+  }
+
+  .sketchbook-card:hover .closed-book-band,
+  .sketchbook-teaser:has(.book-button:hover) .closed-book-band {
+    translate: 36px 0;
+    opacity: 0;
+  }
+
+  .sketchbook-card:hover .closed-book-ribbon,
+  .sketchbook-teaser:has(.book-button:hover) .closed-book-ribbon {
+    rotate: 9deg;
   }
 
   /* ------------------------------------------------------------------

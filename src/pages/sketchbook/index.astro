@@ -2,7 +2,7 @@
 import { getEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Sketchbook from '../../components/Sketchbook.astro';
-import SketchbookCover from '../../components/SketchbookCover.astro';
+import ClosedSketchbook from '../../components/ClosedSketchbook.astro';
 import { getSketchbooks } from '../../lib/sketchbooks';
 
 const site = (await getEntry('site', 'index'))!.data;
@@ -26,7 +26,7 @@ const description = `Flip through the sketchbooks of ${site.artistName}`;
         {books.map((book) => (
           <li>
             <a class="sketchbook-card" href={`/sketchbook/${book.entry.id}/`}>
-              <SketchbookCover book={book} eager />
+              <ClosedSketchbook book={book} eager />
               <span class="sketchbook-card-title">{book.entry.data.title}</span>
             </a>
           </li>
