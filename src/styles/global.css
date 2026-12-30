@@ -1031,8 +1031,13 @@ img {
   visibility: hidden;
 }
 
-.book-sheet:not(.is-flying) * {
-  visibility: hidden;
+.book-sheet:not(.is-flying) {
+  display: none;
+}
+
+/* The copies follow whichever side of the strip the script shows. */
+.book-strip-side .book-face.book-face {
+  visibility: inherit;
 }
 
 .book-sheet--board {
@@ -1056,10 +1061,6 @@ img {
   overflow: hidden;
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
-}
-
-.is-flying .book-strip-side {
-  visibility: visible;
 }
 
 .book-strip-side--back {
