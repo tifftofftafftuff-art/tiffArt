@@ -853,7 +853,8 @@ img {
 
 .book-ribbon {
   position: absolute;
-  left: calc(50% + 5%);
+  /* Follows the spine round to the other side as the back cover closes. */
+  left: calc(55% - var(--finished, 0) * (10% + 15px));
   bottom: -27px;
   width: 15px;
   height: 60px;
@@ -1777,8 +1778,8 @@ img {
   /* Snaps back on just after the cover lands. */
   .is-closed .book-band {
     transition:
-      transform 0.55s var(--ease-spring) 0.75s,
-      opacity 0.1s ease 0.75s;
+      transform 0.55s var(--ease-spring) 0.1s,
+      opacity 0.1s ease 0.1s;
   }
 
   .book-captions p {

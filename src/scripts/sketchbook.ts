@@ -189,13 +189,11 @@ export function initSketchbook(root: HTMLElement) {
     const bend = n === 1 ? 0 : BEND * Math.sin(theta) * Math.cos(theta + 0.4 * sheet.drift);
     const angleAt = (s: number) => clamp(theta + bend * (s - 0.42), 0, Math.PI);
 
-    // Keeps overlapping sheets apart, in the right order on either side.
-    const order = (sheet.leaf * p + (count - sheet.leaf) * (1 - p)) * 0.4;
     let x = 0;
     let z = 0;
     strips.forEach(({ el, shade }, i) => {
       const angle = angleAt((i + 0.5) / n);
-      el.style.transform = `translate3d(${x.toFixed(2)}px,0,${(z + order).toFixed(2)}px) rotateY(${(-angle).toFixed(4)}rad)`;
+      el.style.transform = `translate3d(${x.toFixed(2)}px,0,${z.toFixed(2)}px) rotateY(${(-angle).toFixed(4)}rad)`;
       x += step * Math.cos(angle);
       z += step * Math.sin(angle);
       // Paper darkens as it stands up; the underside sits further from the light.
@@ -209,6 +207,8 @@ export function initSketchbook(root: HTMLElement) {
     });
     sheet.edgeX = x / width;
     sheet.edgeZ = z / width;
+    // Stacking: earlier leaves are on top on the right, later ones on the left.
+    sheet.el.style.zIndex = String(x > 0 ? count - sheet.leaf : sheet.leaf + 1);
   }
 
   /* ---------------------------------------------------------------- layout */
@@ -266,6 +266,9 @@ export function initSketchbook(root: HTMLElement) {
     book.style.transform = `translateX(${(camera.x * 50).toFixed(3)}%) rotate(${tilt.toFixed(3)}deg)`;
     groundLeft.style.transform = `scaleX(${Math.max(0, -Math.cos(Math.PI * first)).toFixed(3)})`;
     groundRight.style.transform = `scaleX(${Math.max(0, Math.cos(Math.PI * final)).toFixed(3)})`;
+    // The elastic goes back on once the cover is nearly down.
+    book.classList.toggle('is-closed', current === 0 && first < 0.12);
+    book.style.setProperty('--finished', final.toFixed(3));
     book.style.setProperty('--sway', `${sway.toFixed(2)}deg`);
 
     // Shadow thrown on the pages below by the highest sheet on each side.
@@ -394,7 +397,6 @@ export function initSketchbook(root: HTMLElement) {
     camera.goal = cameraFor(face);
     camera.held = false;
     if (calm.matches) Object.assign(camera, { x: camera.goal, v: 0 });
-    book.classList.toggle('is-closed', to === 0);
     describe();
     layFlat();
     paint();
