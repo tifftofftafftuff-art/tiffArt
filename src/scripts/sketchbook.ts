@@ -13,7 +13,7 @@
 
 const STRIPS = 18;
 /** Leaves kept in the layout either side of the open page, so images preload. */
-const NEARBY = 3;
+const NEARBY = 4;
 /** Outer fraction of a page that turns it; the rest zooms in. */
 const EDGE = 0.2;
 /** How strongly paper bends, in radians across the sheet. */
@@ -23,6 +23,8 @@ const RIFFLE = 6;
 
 interface Strip {
   el: HTMLElement;
+  /** [front, back]. */
+  sides: HTMLElement[];
   /** Shading overlays on [front, back], each as [spine side, outer side]. */
   shade: [HTMLElement, HTMLElement][];
 }
@@ -34,6 +36,8 @@ interface Sheet {
   width: number;
   /** Width of one strip. */
   step: number;
+  /** Viewing distance, in page widths. */
+  eye: number;
   /** 0 = lying on the right, 1 = lying on the left. */
   p: number;
   v: number;
@@ -80,6 +84,7 @@ export function initSketchbook(root: HTMLElement) {
 
   /* ---------------------------------------------------------------- sheets */
 
+  let peeking: Sheet | undefined;
   const active = new Map<number, Sheet>();
   const ready = new Map<number, Sheet>();
 
@@ -88,7 +93,8 @@ export function initSketchbook(root: HTMLElement) {
     const el = document.createElement('div');
     el.className = `book-sheet${board ? ' book-sheet--board' : ''}`;
     sheetLayer.append(el);
-    const width = el.offsetWidth;
+    const width = board ? book.offsetWidth / 2 : castRight.offsetWidth;
+    const eye = parseFloat(getComputedStyle(sheetLayer).perspective) / width;
     // Whole-pixel strips: fractional edges are antialiased into visible seams.
     const step = board ? width : Math.ceil(width / STRIPS);
     const n = Math.ceil(width / step);
@@ -99,6 +105,7 @@ export function initSketchbook(root: HTMLElement) {
       // Enough overlap that the page below never shows through a seam.
       const right = Math.min(width, (i + 1) * step + 2);
       strip.style.width = `${right - i * step}px`;
+      const sides: HTMLElement[] = [];
       const shade = [0, 1].map((side) => {
         const half = document.createElement('div');
         half.className = `book-strip-side book-strip-side--${side ? 'back' : 'front'}`;
@@ -114,14 +121,15 @@ export function initSketchbook(root: HTMLElement) {
         far.className = side ? 'to-right' : 'to-left';
         half.append(slice, near, far);
         strip.append(half);
+        sides.push(half);
         return [near, far] as [HTMLElement, HTMLElement];
       });
       el.append(strip);
-      return { el: strip, shade };
+      return { el: strip, sides, shade };
     });
 
     return {
-      leaf, el, strips, width, step,
+      leaf, el, strips, width, step, eye,
       p: 0, v: 0, goal: 0, end: 0, held: false, delay: 0, drift: 0, edgeX: 1, edgeZ: 0,
     };
   }
@@ -134,12 +142,14 @@ export function initSketchbook(root: HTMLElement) {
     const loaded = face.querySelectorAll('img');
     copy.querySelectorAll('img').forEach((img, i) => {
       const source = loaded[i]!;
-      if (!source.currentSrc) return;
       img.closest('picture')?.querySelectorAll('source').forEach((s) => s.remove());
       img.removeAttribute('srcset');
+      img.removeAttribute('src');
       img.loading = 'eager';
       img.decoding = 'sync';
-      img.src = source.currentSrc;
+      const use = () => (img.src = source.currentSrc);
+      if (source.complete && source.currentSrc) use();
+      else source.addEventListener('load', use, { once: true });
     });
     return copy;
   }
@@ -182,7 +192,7 @@ export function initSketchbook(root: HTMLElement) {
 
   /** Lay the strips of a sheet along its curve and light them. */
   function pose(sheet: Sheet) {
-    const { p, strips, width, step } = sheet;
+    const { p, strips, width, step, eye } = sheet;
     const theta = Math.PI * p;
     const n = strips.length;
     // Early in a turn the free edge leads; past the top it trails and flops.
@@ -191,9 +201,14 @@ export function initSketchbook(root: HTMLElement) {
 
     let x = 0;
     let z = 0;
-    strips.forEach(({ el, shade }, i) => {
+    strips.forEach(({ el, sides, shade }, i) => {
       const angle = angleAt((i + 0.5) / n);
       el.style.transform = `translate3d(${x.toFixed(2)}px,0,${z.toFixed(2)}px) rotateY(${(-angle).toFixed(4)}rad)`;
+      // Pick the visible side here rather than trusting backface-visibility,
+      // which some browsers get wrong for nested content.
+      const facing = (x / width) * Math.sin(angle) + (eye - z / width) * Math.cos(angle) > 0;
+      sides[0]!.style.visibility = facing ? 'visible' : 'hidden';
+      sides[1]!.style.visibility = facing ? 'hidden' : 'visible';
       x += step * Math.cos(angle);
       z += step * Math.sin(angle);
       // Paper darkens as it stands up; the underside sits further from the light.
@@ -219,6 +234,14 @@ export function initSketchbook(root: HTMLElement) {
     const flying = [...active.keys()];
     const lo = flying.length ? Math.min(...flying) : turned;
     const hi = flying.length ? Math.max(...flying) : turned - 1;
+
+    // Keep the pages under every sheet in the air, plus a few to preload.
+    leaves.forEach((leaf, i) => {
+      const near = i >= Math.min(lo - 1, turned - NEARBY) && i <= Math.max(hi + 1, turned + NEARBY - 1);
+      leaf.hidden = !near && !isBoard(i);
+      if (near) leaf.querySelectorAll('img').forEach((img) => (img.loading = 'eager'));
+    });
+
     const shown = new Map<HTMLElement, string>();
     if (hi < count - 1) shown.set(faces[last - 1]!, 'board');
     if (lo > 0) shown.set(faces[1]!, 'board');
@@ -373,6 +396,10 @@ export function initSketchbook(root: HTMLElement) {
     const from = turnedAt(current);
     const to = turnedAt(face);
 
+    // Let go of any page that was only being lifted.
+    active.forEach((sheet) => (sheet.held = false));
+    peeking = undefined;
+
     if (calm.matches) {
       active.forEach((sheet) => sheet.el.remove());
       active.clear();
@@ -392,8 +419,6 @@ export function initSketchbook(root: HTMLElement) {
     }
 
     current = face;
-    const near = (i: number, at: number) => i >= at - NEARBY && i < at + NEARBY;
-    leaves.forEach((leaf, i) => (leaf.hidden = !near(i, to) && !near(i, from) && !isBoard(i)));
     camera.goal = cameraFor(face);
     camera.held = false;
     if (calm.matches) Object.assign(camera, { x: camera.goal, v: 0 });
@@ -490,7 +515,6 @@ export function initSketchbook(root: HTMLElement) {
   };
 
   // Hovering the outer edge lifts it, as if a finger were under the paper.
-  let peeking: Sheet | undefined;
   function peek(edge: 1 | -1 | 0) {
     const turned = turnedAt(current);
     const leaf = edge === 1 ? turned : edge === -1 ? turned - 1 : -1;
