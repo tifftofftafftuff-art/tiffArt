@@ -1,5 +1,6 @@
 import { defineCollection, z } from 'astro:content';
-import { glob } from 'astro/loaders';
+import { glob, type Loader } from 'astro/loaders';
+import { readdir } from 'node:fs/promises';
 
 /**
  * Artworks — one markdown file per piece in src/content/artworks/.
@@ -67,12 +68,28 @@ const blankToUndefined = (value: unknown) =>
   value === '' || value === null ? undefined : value;
 
 /**
+ * glob() leaves its cached entries in place when the folder has no files, so
+ * deleting the last sketchbook would keep it around and fail the build on its
+ * missing images. Clear the cache in that case.
+ */
+const sketchbookDir = './src/content/sketchbooks';
+const sketchbookFiles = glob({ pattern: '**/*.md', base: sketchbookDir });
+const sketchbookLoader: Loader = {
+  ...sketchbookFiles,
+  load: async (context) => {
+    const files = await readdir(new URL(sketchbookDir, context.config.root)).catch(() => []);
+    if (!files.some((file) => file.endsWith('.md'))) context.store.clear();
+    await sketchbookFiles.load(context);
+  },
+};
+
+/**
  * Sketchbooks — one markdown file per book in src/content/sketchbooks/.
  * `pages` is the ordered list of photos/scans; the optional body is a short
  * note shown inside the front cover. Books with no pages stay hidden.
  */
 const sketchbooks = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: './src/content/sketchbooks' }),
+  loader: sketchbookLoader,
   schema: ({ image }) =>
     z.object({
       title: z.string().trim(),
