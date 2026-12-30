@@ -36,6 +36,8 @@ No color, font, or spacing value is used anywhere outside this file.
 | `src/pages/work/[slug].astro` | Single artwork: large image + details column. |
 | `src/components/SketchbookCover.astro` | Sketchbook cover: uploaded art or a colored default, plus title sticker. |
 | `src/components/Sketchbook.astro` | The page-turning book: leaves, controls, captions, zoom dialog. |
+| `src/scripts/sketchbook.ts` | Page-turn motion: bends each turning leaf as a row of strips; drag, hover, zoom. |
+| `src/components/ClosedSketchbook.astro` | A shut book for the shelf and home page; opens a crack on hover. |
 | `src/pages/sketchbook/` | The book itself, or a shelf of covers when there are several. |
 | `src/pages/about.astro` | Portrait + bio (markdown body of the site singleton). |
 | `src/pages/contact.astro` | Intro copy, form, social links. |

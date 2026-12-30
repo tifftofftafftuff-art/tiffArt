@@ -1,0 +1,20 @@
+---
+import SketchbookCover from './SketchbookCover.astro';
+import type { Sketchbook } from '../lib/sketchbooks';
+
+interface Props {
+  book: Sketchbook;
+  eager?: boolean;
+}
+
+const { book, eager = false } = Astro.props;
+---
+
+{/* A shut sketchbook for the shelf and home page; it opens a crack on hover. */}
+<span class={`closed-book book-tint--${book.color}`} style={`--page-ratio: ${book.ratio}`}>
+  <span class="closed-book-ribbon"></span>
+  <span class="closed-book-board"></span>
+  <span class="closed-book-pages"></span>
+  <span class="closed-book-cover"><SketchbookCover book={book} eager={eager} /></span>
+  <span class="closed-book-band"></span>
+</span>

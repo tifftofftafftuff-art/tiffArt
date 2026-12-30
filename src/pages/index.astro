@@ -2,7 +2,7 @@
 import { getCollection, getEntry } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ArtworkCard from '../components/ArtworkCard.astro';
-import SketchbookCover from '../components/SketchbookCover.astro';
+import ClosedSketchbook from '../components/ClosedSketchbook.astro';
 import { getSketchbooks } from '../lib/sketchbooks';
 
 const siteEntry = await getEntry('site', 'index');
@@ -70,7 +70,7 @@ let renderedCount = 0;
     sketchbook && (
       <section class="sketchbook-teaser" aria-labelledby="sketchbook-teaser-title">
         <a class="sketchbook-card" href="/sketchbook/" tabindex="-1" aria-hidden="true">
-          <SketchbookCover book={sketchbook} />
+          <ClosedSketchbook book={sketchbook} />
         </a>
         <div>
           <h2 id="sketchbook-teaser-title">sketchbook</h2>
